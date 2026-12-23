@@ -164,21 +164,13 @@ export class GoogToolBox extends ToolBox {
             secondary.push({ element: more, caption: '設定' });
         }
 
-        const exit = new ToolBoxButton('Device list', SvgImage.Icon.MENU);
-        exit.addEventListener('click', () => {
-            // full navigation (not a hash change) so the stream is torn down
-            location.assign(`${location.pathname}${location.search}`);
-        });
-        elements.push(exit);
-        secondary.push({ element: exit, caption: '裝置列表' });
-
         const dock = new FloatingDock(`floating_dock::${udid}`, {
             primary: [
                 item(KeyEvent.KEYCODE_BACK),
                 item(KeyEvent.KEYCODE_HOME),
                 item(KeyEvent.KEYCODE_APP_SWITCH),
-                item(KeyEvent.KEYCODE_VOLUME_UP),
-                item(KeyEvent.KEYCODE_VOLUME_DOWN),
+                // 音量加減用不到，2026-11-09 使用者要求隱藏。裝置列表在 v2 是死路（每台 ws-scrcpy
+                // 只看得到自己），2026-11-19 拿掉；回控制台由 console/static/widget.js 加進選單
                 { element: fullscreen, caption: '全螢幕' },
             ],
             secondary,
