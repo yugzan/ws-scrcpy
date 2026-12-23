@@ -437,6 +437,11 @@ export class StreamClientScrcpy
         this.sendMessage(event);
     }
 
+    // 瀏覽器貼上：設定裝置剪貼簿並由 scrcpy server 注入貼上（paste=true）。
+    public onPaste(text: string): void {
+        this.sendMessage(CommandControlMessage.createSetClipboardCommand(text, true));
+    }
+
     public sendNewVideoSetting(videoSettings: VideoSettings): void {
         this.requestedVideoSettings = videoSettings;
         this.sendMessage(CommandControlMessage.createSetVideoSettingsCommand(videoSettings));
