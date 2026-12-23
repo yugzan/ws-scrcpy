@@ -256,6 +256,46 @@ export class DeviceTracker extends BaseDeviceTracker<GoogDeviceDescriptor, never
         return group;
     }
 
+    // patch(redroid): 卡片縮圖（伺服器端 GET /thumb/<udid>.jpg，見 server/goog-device/ThumbnailHandler.ts）
+    // 只在開啟首頁時取一次（用途是辨認哪台是哪台，不需定時刷新）
+    private static thumbStamp = Date.now();
+
+    private static thumbUrl(udid: string): string {
+        // 相對路徑：與首頁同一個 pathname 底下（預設即 /thumb/...）
+        return `thumb/${encodeURIComponent(udid)}.jpg?t=${DeviceTracker.thumbStamp}`;
+    }
+
+    private static createThumb(udid: string, isActive: boolean, primaryId: string): HTMLElement {
+        const holder = document.createElement('div');
+        holder.className = 'device-thumb';
+        const placeholder = document.createElement('span');
+        placeholder.className = 'device-thumb-placeholder';
+        placeholder.textContent = '無畫面';
+        holder.appendChild(placeholder);
+        const img = document.createElement('img');
+        img.className = 'device-thumb-img';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.setAttribute(Attribute.UDID, udid);
+        img.addEventListener('load', () => holder.classList.remove('no-thumb'));
+        img.addEventListener('error', () => holder.classList.add('no-thumb'));
+        img.src = DeviceTracker.thumbUrl(udid);
+        holder.appendChild(img);
+        if (!isActive) {
+            const badge = document.createElement('span');
+            badge.className = 'device-thumb-offline';
+            badge.textContent = '離線';
+            holder.appendChild(badge);
+        }
+        // 點縮圖 = 點「進入畫面」（沿用既有連結的行為；尚無連結時不做事）
+        holder.addEventListener('click', () => {
+            const link = document.getElementById(primaryId)?.querySelector<HTMLAnchorElement>('a.primary-action');
+            link?.click();
+        });
+        return holder;
+    }
+
     private static getLocalStorageKey(udid: string): string {
         return `device_list::${udid}::interface`;
     }
@@ -300,21 +340,23 @@ export class DeviceTracker extends BaseDeviceTracker<GoogDeviceDescriptor, never
         const manufacturer = device['ro.product.manufacturer'] || '';
         const model = device['ro.product.model'] || device.udid;
         const row = html`<div class="device ${isActive ? 'active' : 'not-active'} ${secondary ? 'secondary' : ''}">
-            <div class="device-header">
-                <div class="device-status">
-                    <span class="device-state" title="State: ${device.state}"></span>
-                    <span class="device-state-label">${stateLabel}</span>
-                </div>
-                <div class="device-name">
-                    <span class="device-manufacturer">${manufacturer}</span>
-                    <span class="device-model">${model}</span>
-                </div>
-                <div class="device-meta">
-                    <span class="device-version">
-                        <span class="release-version">Android ${device['ro.build.version.release']}</span>
-                        <span class="sdk-version">SDK ${device['ro.build.version.sdk']}</span>
-                    </span>
-                    <span class="device-serial">${device.udid}</span>
+            <div class="device-top">
+                <div class="device-header">
+                    <div class="device-status">
+                        <span class="device-state" title="State: ${device.state}"></span>
+                        <span class="device-state-label">${stateLabel}</span>
+                    </div>
+                    <div class="device-name">
+                        <span class="device-manufacturer">${manufacturer}</span>
+                        <span class="device-model">${model}</span>
+                    </div>
+                    <div class="device-meta">
+                        <span class="device-version">
+                            <span class="release-version">Android ${device['ro.build.version.release']}</span>
+                            <span class="sdk-version">SDK ${device['ro.build.version.sdk']}</span>
+                        </span>
+                        <span class="device-serial">${device.udid}</span>
+                    </div>
                 </div>
             </div>
             <div id="${primaryId}" class="device-primary"></div>
@@ -323,6 +365,10 @@ export class DeviceTracker extends BaseDeviceTracker<GoogDeviceDescriptor, never
                 <div id="${servicesId}" class="services"></div>
             </details>
         </div>`.content;
+        const top = row.querySelector('.device-top');
+        if (top) {
+            top.appendChild(DeviceTracker.createThumb(device.udid, isActive, primaryId));
+        }
         const details = row.querySelector('details.device-more') as HTMLDetailsElement | null;
         if (details) {
             details.open = DeviceTracker.openDetails.has(fullName);

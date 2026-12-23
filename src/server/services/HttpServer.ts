@@ -85,6 +85,11 @@ export class HttpServer extends TypedEmitter<HttpServerEvents> implements Servic
             this.mainApp.get('/mjpeg/:udid', new MjpegProxyFactory().proxyRequest);
             /// #endif
         }
+        /// #if INCLUDE_GOOG
+        // patch(redroid): 裝置列表卡片縮圖
+        const { ThumbnailHandler } = await import('../goog-device/ThumbnailHandler');
+        this.mainApp.get(`${PATHNAME.replace(/\/+$/, '')}/thumb/:file`, ThumbnailHandler.handle);
+        /// #endif
         const config = Config.getInstance();
         config.servers.forEach((serverItem) => {
             const { secure, port, redirectToSecure } = serverItem;

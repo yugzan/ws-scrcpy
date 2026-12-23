@@ -165,6 +165,66 @@ body.list #device_list_menu {
     border-radius: var(--radius-card);
 }
 
+/* header + last-frame thumbnail side by side (patch: redroid card thumbnails) */
+#devices .device-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(96px, 36%, 168px);
+    align-items: start;
+    gap: var(--space-lg);
+    min-width: 0;
+}
+
+#devices .device-thumb {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background-color: var(--list-paper);
+    box-shadow: inset 0 0 0 1px var(--list-line);
+    cursor: pointer;
+}
+
+#devices .device-thumb-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#devices .device-thumb.no-thumb .device-thumb-img {
+    visibility: hidden;
+}
+
+#devices .device-thumb-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--list-ink-faint);
+}
+
+#devices .device-thumb-offline {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--list-ink);
+    background-color: oklch(14% 0.012 250 / 0.62);
+}
+
+#devices .device.not-active .device-thumb-img {
+    filter: grayscale(1);
+}
+
 #devices .device-header {
     display: flex;
     flex-direction: column;
